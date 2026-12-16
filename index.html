@@ -570,6 +570,19 @@
         grid-template-columns: 1fr;
       }
     }
+    html, body {
+  max-width: 100%;
+  overflow-x: clip;
+}
+
+section, header, main, footer, .card, .container, table, pre, img, iframe {
+  max-width: 100%;
+}
+
+.row, .grid, .flex, [style*="display: flex"], [style*="display: grid"] {
+  flex-wrap: wrap;
+  min-width: 0;
+}
   </style>
 </head>
 <body>
