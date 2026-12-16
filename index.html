@@ -570,18 +570,33 @@
         grid-template-columns: 1fr;
       }
     }
-    html, body {
+   html, body {
   max-width: 100%;
   overflow-x: clip;
 }
 
-section, header, main, footer, .card, .container, table, pre, img, iframe {
+.container, main, section, header, footer {
+  box-sizing: border-box;
   max-width: 100%;
+}
+
+img, video, iframe, table, pre {
+  max-width: 100%;
+}
+
+table {
+  display: block;
+  overflow-x: auto;
 }
 
 .row, .grid, .flex, [style*="display: flex"], [style*="display: grid"] {
   flex-wrap: wrap;
+  max-width: 100%;
+}
+
+.row > *, .grid > *, .flex > *, [style*="display: flex"] > *, [style*="display: grid"] > * {
   min-width: 0;
+  max-width: 100%;
 }
   </style>
 </head>
