@@ -598,6 +598,49 @@ table {
   min-width: 0;
   max-width: 100%;
 }
+    form,
+.form-row,
+.form-group,
+.field,
+fieldset {
+  max-width: 100%;
+  min-width: 0;
+}
+
+.form-row,
+.form-group,
+.field,
+form > div {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+form input,
+form select,
+form textarea,
+input,
+select,
+textarea {
+  box-sizing: border-box;
+  min-width: 0;
+  max-width: 100%;
+  width: 100%;
+}
+
+form input[type="checkbox"],
+form input[type="radio"],
+input[type="checkbox"],
+input[type="radio"] {
+  width: auto;
+  flex: 0 0 auto;
+}
+
+label {
+  max-width: 100%;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
   </style>
 </head>
 <body>
