@@ -1,0 +1,1259 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Tracker of UK Animal-Firework Incidents</title>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <style>
+    :root {
+      --bg-dark: #0b1324;
+      --bg-card: #131f38;
+      --bg-input: #0e172a;
+      --border-subtle: #263659;
+      --accent-gold: #d4b475;
+      --accent-gold-hover: #e5c88b;
+      --accent-red: #d9534f;
+      --text-main: #f1f5f9;
+      --text-muted: #94a3b8;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      background-color: var(--bg-dark);
+      color: var(--text-main);
+      line-height: 1.6;
+      padding-bottom: 4rem;
+    }
+
+    .container {
+      max-width: 960px;
+      margin: 0 auto;
+      padding: 0 1.25rem;
+    }
+
+    /* Header Section */
+    header {
+      text-align: center;
+      padding-top: 1.5rem;
+      margin-bottom: 2rem;
+    }
+
+    .header-banner {
+      width: 100%;
+      max-height: 420px;
+      object-fit: cover;
+      border-radius: 12px;
+      border: 2px solid var(--border-subtle);
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5);
+      display: block;
+      margin: 0 auto 1.5rem auto;
+      background-color: #16223d;
+    }
+
+    h1 {
+      font-size: clamp(1.75rem, 4vw, 2.6rem);
+      color: var(--accent-gold);
+      letter-spacing: 0.5px;
+      margin-bottom: 0.4rem;
+    }
+
+    .subtitle {
+      color: var(--text-muted);
+      font-size: 1rem;
+    }
+
+    /* Trackers */
+    .trackers-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 1.25rem;
+      margin: 2rem 0;
+    }
+
+    .tracker-card {
+      background: linear-gradient(145deg, #162442, #0f192e);
+      border: 1px solid var(--border-subtle);
+      border-radius: 12px;
+      padding: 1.5rem 1rem;
+      text-align: center;
+      box-shadow: 0 6px 20px rgba(0, 0, 0, 0.3);
+    }
+
+    .tracker-card.deaths {
+      border-color: rgba(217, 83, 79, 0.5);
+    }
+
+    .tracker-number {
+      font-size: clamp(2.2rem, 5vw, 3.2rem);
+      font-weight: 800;
+      color: var(--accent-gold);
+      line-height: 1.1;
+      margin-bottom: 0.4rem;
+    }
+
+    .tracker-card.deaths .tracker-number {
+      color: #f87171;
+    }
+
+    .tracker-label {
+      font-size: 0.95rem;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+      color: var(--text-main);
+    }
+
+    /* Sections & Form */
+    .card-section {
+      background-color: var(--bg-card);
+      border: 1px solid var(--border-subtle);
+      border-radius: 12px;
+      padding: 1.75rem;
+      margin-bottom: 2rem;
+    }
+
+    .card-section h2 {
+      color: var(--accent-gold);
+      font-size: 1.4rem;
+      margin-bottom: 1.25rem;
+      border-bottom: 1px solid var(--border-subtle);
+      padding-bottom: 0.6rem;
+    }
+
+    .form-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 1.1rem;
+    }
+
+    .form-group {
+      display: flex;
+      flex-direction: column;
+    }
+
+    .form-group.full-width {
+      grid-column: 1 / -1;
+    }
+
+    label {
+      font-size: 0.9rem;
+      font-weight: 600;
+      margin-bottom: 0.35rem;
+      color: var(--text-main);
+    }
+
+    .optional-tag {
+      font-weight: 400;
+      color: var(--text-muted);
+      font-size: 0.82rem;
+    }
+
+    input[type="text"],
+    input[type="date"],
+    input[type="url"],
+    input[type="email"],
+    input[type="password"],
+    input[type="file"],
+    select,
+    textarea {
+      background-color: var(--bg-input);
+      border: 1px solid var(--border-subtle);
+      border-radius: 8px;
+      padding: 0.65rem 0.8rem;
+      color: var(--text-main);
+      font-size: 0.95rem;
+      font-family: inherit;
+    }
+
+    input:focus,
+    select:focus,
+    textarea:focus {
+      outline: none;
+      border-color: var(--accent-gold);
+    }
+
+    textarea {
+      min-height: 120px;
+      resize: vertical;
+    }
+
+    .checkbox-group {
+      display: flex;
+      flex-direction: column;
+      gap: 0.5rem;
+      margin-top: 0.45rem;
+    }
+
+    .checkbox-label {
+      display: flex;
+      align-items: flex-start;
+      gap: 0.55rem;
+      font-size: 0.88rem;
+      font-weight: 400;
+      color: var(--text-muted);
+      cursor: pointer;
+    }
+
+    .checkbox-label input[type="checkbox"] {
+      margin-top: 0.25rem;
+      accent-color: var(--accent-gold);
+    }
+
+    .helper-note {
+      font-size: 0.8rem;
+      color: var(--text-muted);
+      margin-top: 0.3rem;
+    }
+
+    .privacy-box {
+      background-color: rgba(14, 23, 42, 0.8);
+      border-left: 3px solid var(--accent-gold);
+      padding: 0.9rem 1rem;
+      border-radius: 6px;
+      font-size: 0.83rem;
+      color: var(--text-muted);
+    }
+
+    .privacy-box strong {
+      color: var(--text-main);
+    }
+
+    .btn-submit {
+      background-color: var(--accent-gold);
+      color: var(--bg-dark);
+      border: none;
+      border-radius: 8px;
+      padding: 0.85rem 1.75rem;
+      font-size: 1rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: background 0.2s ease;
+      margin-top: 0.5rem;
+    }
+
+    .btn-submit:hover {
+      background-color: var(--accent-gold-hover);
+    }
+
+    .btn-submit:disabled {
+      opacity: 0.6;
+      cursor: not-allowed;
+    }
+
+    .status-msg {
+      margin-top: 0.75rem;
+      font-size: 0.9rem;
+      font-weight: 600;
+      color: var(--accent-gold);
+    }
+
+    /* Contact, Petition & Share Area */
+    .actions-area {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      align-items: center;
+      gap: 2.5rem;
+      margin: 2rem 0 1.25rem 0;
+      text-align: center;
+    }
+
+    .contact-area {
+      text-align: center;
+    }
+
+    .btn-contact {
+      display: inline-block;
+      background-color: transparent;
+      color: var(--accent-gold);
+      border: 1.5px solid var(--accent-gold);
+      padding: 0.65rem 1.5rem;
+      border-radius: 8px;
+      font-weight: 600;
+      font-size: 1rem;
+      text-decoration: none;
+      transition: all 0.2s ease;
+    }
+
+    .btn-contact:hover {
+      background-color: var(--accent-gold);
+      color: var(--bg-dark);
+    }
+
+    .contact-subtext {
+      display: block;
+      font-size: 0.82rem;
+      color: var(--text-muted);
+      margin-top: 0.4rem;
+    }
+
+    .qr-box img {
+      width: 110px;
+      height: 110px;
+      border-radius: 8px;
+      border: 2px solid var(--border-subtle);
+      background: #fff;
+      padding: 5px;
+      display: block;
+      margin: 0 auto;
+    }
+
+    .qr-caption {
+      display: block;
+      font-size: 0.82rem;
+      color: var(--text-muted);
+      margin-top: 0.4rem;
+    }
+
+    .petition-link {
+      display: inline-block;
+      font-size: 0.85rem;
+      color: var(--accent-gold);
+      margin-top: 0.2rem;
+      text-decoration: underline;
+    }
+
+    .share-bar {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      align-items: center;
+      gap: 0.6rem;
+      margin-bottom: 2.25rem;
+      font-size: 0.85rem;
+      color: var(--text-muted);
+    }
+
+    .btn-share {
+      background-color: var(--bg-card);
+      border: 1px solid var(--border-subtle);
+      color: var(--text-main);
+      padding: 0.38rem 0.75rem;
+      border-radius: 6px;
+      font-size: 0.82rem;
+      font-weight: 600;
+      text-decoration: none;
+      cursor: pointer;
+      transition: border-color 0.2s ease;
+    }
+
+    .btn-share:hover {
+      border-color: var(--accent-gold);
+      color: var(--accent-gold);
+    }
+
+    /* Filter Bar */
+    .filter-bar {
+      background-color: var(--bg-card);
+      border: 1px solid var(--border-subtle);
+      border-radius: 10px;
+      padding: 1rem;
+      margin-bottom: 1.25rem;
+      display: grid;
+      grid-template-columns: repeat(3, 1fr) auto;
+      gap: 0.75rem;
+      align-items: center;
+    }
+
+    /* Submitted Stories Feed */
+    .stories-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 0.75rem;
+      margin-bottom: 1rem;
+    }
+
+    .stories-header h2 {
+      color: var(--accent-gold);
+      font-size: 1.5rem;
+    }
+
+    .story-card {
+      background-color: var(--bg-card);
+      border: 1px solid var(--border-subtle);
+      border-radius: 12px;
+      padding: 1.4rem;
+      margin-bottom: 1.25rem;
+    }
+
+    .story-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      flex-wrap: wrap;
+      gap: 0.5rem;
+      margin-bottom: 0.65rem;
+    }
+
+    .story-title {
+      font-size: 1.2rem;
+      font-weight: 700;
+      color: var(--text-main);
+    }
+
+    .outcome-badge {
+      font-size: 0.8rem;
+      font-weight: 700;
+      padding: 0.25rem 0.65rem;
+      border-radius: 999px;
+      background-color: rgba(212, 180, 117, 0.15);
+      color: var(--accent-gold);
+      border: 1px solid rgba(212, 180, 117, 0.4);
+    }
+
+    .outcome-badge.death {
+      background-color: rgba(217, 83, 79, 0.2);
+      color: #fca5a5;
+      border-color: rgba(217, 83, 79, 0.5);
+    }
+
+    .story-meta {
+      font-size: 0.85rem;
+      color: var(--text-muted);
+      margin-bottom: 0.9rem;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.4rem 1.1rem;
+    }
+
+    .story-body {
+      color: #e2e8f0;
+      white-space: pre-line;
+      margin-bottom: 0.9rem;
+    }
+
+    .story-image {
+      max-width: 100%;
+      max-height: 360px;
+      border-radius: 8px;
+      border: 1px solid var(--border-subtle);
+      margin-bottom: 0.85rem;
+      display: block;
+    }
+
+    .pending-image-tag {
+      display: inline-block;
+      font-size: 0.8rem;
+      color: var(--text-muted);
+      background: var(--bg-input);
+      border: 1px dashed var(--border-subtle);
+      padding: 0.35rem 0.7rem;
+      border-radius: 6px;
+      margin-bottom: 0.75rem;
+    }
+
+    .story-footer {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 0.75rem;
+      margin-top: 0.5rem;
+    }
+
+    .story-evidence a {
+      color: var(--accent-gold);
+      font-size: 0.88rem;
+      text-decoration: underline;
+      word-break: break-all;
+    }
+
+    .story-share {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 0.45rem;
+    }
+
+    /* Moderator Section */
+    .mod-panel {
+      background-color: #0e1629;
+      border: 1px dashed #3b4f7a;
+      border-radius: 10px;
+      padding: 1.25rem;
+      margin-top: 3rem;
+      font-size: 0.88rem;
+    }
+
+    .mod-panel h3 {
+      color: var(--accent-gold);
+      font-size: 1rem;
+      margin-bottom: 0.5rem;
+    }
+
+    .mod-login-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.65rem;
+      align-items: center;
+      margin-top: 0.5rem;
+    }
+
+    .mod-login-row input {
+      flex: 1 1 200px;
+    }
+
+    .mod-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 1rem;
+      padding: 0.75rem 0;
+      border-top: 1px solid var(--border-subtle);
+      flex-wrap: wrap;
+    }
+
+    .mod-thumb {
+      width: 70px;
+      height: 70px;
+      object-fit: cover;
+      border-radius: 6px;
+      border: 1px solid var(--border-subtle);
+    }
+
+    .btn-small {
+      padding: 0.35rem 0.75rem;
+      border-radius: 6px;
+      border: none;
+      font-weight: 600;
+      cursor: pointer;
+      font-size: 0.82rem;
+    }
+
+    .btn-approve {
+      background-color: #22c55e;
+      color: #052e16;
+    }
+
+    .btn-reject {
+      background-color: #ef4444;
+      color: #fff;
+    }
+
+    .btn-reset {
+      background-color: transparent;
+      border: 1px solid var(--border-subtle);
+      color: var(--text-muted);
+      padding: 0.45rem 0.75rem;
+      border-radius: 6px;
+      cursor: pointer;
+      font-size: 0.82rem;
+    }
+
+    .btn-reset:hover {
+      border-color: var(--accent-gold);
+      color: var(--accent-gold);
+    }
+
+    .hidden {
+      display: none !important;
+    }
+
+    @media (max-width: 720px) {
+      .filter-bar {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    @media (max-width: 640px) {
+      .trackers-grid,
+      .form-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <div class="container">
+    <!-- Header Image & Title -->
+    <header>
+      <img src="header.jpg" alt="UK Fireworks Death Toll Memorial Collage" class="header-banner" />
+      <h1>Tracker of UK Animal-Firework Incidents</h1>
+      <p class="subtitle">Documenting the real impact of fireworks on pets, horses, wildlife, and livestock across the UK</p>
+    </header>
+
+    <!-- Trackers -->
+    <section class="trackers-grid" aria-label="Incident Statistics">
+      <div class="tracker-card">
+        <div class="tracker-number" id="totalIncidents">0</div>
+        <div class="tracker-label">Total Animal Incidents</div>
+      </div>
+      <div class="tracker-card deaths">
+        <div class="tracker-number" id="totalDeaths">0</div>
+        <div class="tracker-label">Total Animal Deaths</div>
+      </div>
+    </section>
+
+    <!-- Submission Form -->
+    <section class="card-section">
+      <h2>Submit an Incident Story</h2>
+      <form id="incidentForm">
+        <div class="form-grid">
+
+          <!-- Name + Privacy/Anonymity Controls -->
+          <div class="form-group full-width">
+            <label for="submitterName">Your Name <span class="optional-tag">(Optional — hidden unless you tick consent below)</span></label>
+            <input type="text" id="submitterName" placeholder="Enter your name or leave blank for Anonymous" />
+            <div class="checkbox-group">
+              <label class="checkbox-label">
+                <input type="checkbox" id="anonymousCheck" />
+                <span>Submit anonymously (do not display my name)</span>
+              </label>
+              <label class="checkbox-label">
+                <input type="checkbox" id="displayNameConsent" />
+                <span>I consent to my name being displayed publicly alongside this story</span>
+              </label>
+            </div>
+          </div>
+
+          <!-- Optional Follow-Up Contact Email (Never Shown Publicly) -->
+          <div class="form-group full-width">
+            <label for="followUpEmail">Follow-Up Email <span class="optional-tag">(Optional — never displayed publicly)</span></label>
+            <input type="email" id="followUpEmail" placeholder="you@example.com" />
+            <span class="helper-note">Only used if you want to be contacted about your story. Stored privately away from public view.</span>
+          </div>
+
+          <!-- Title of Story -->
+          <div class="form-group full-width">
+            <label for="storyTitle">Title of Story *</label>
+            <input type="text" id="storyTitle" required placeholder="e.g. Bella's panic during Bonfire Night displays" />
+          </div>
+
+          <!-- Location of Incident -->
+          <div class="form-group">
+            <label for="incidentLocation">Location of Incident (UK Town/City) *</label>
+            <input list="ukLocations" id="incidentLocation" required placeholder="Start typing a UK town or city..." autocomplete="off" />
+            <datalist id="ukLocations"></datalist>
+          </div>
+
+          <!-- Date of Incident -->
+          <div class="form-group">
+            <label for="incidentDate">Date of Incident *</label>
+            <input type="date" id="incidentDate" required />
+          </div>
+
+          <!-- Animal Category -->
+          <div class="form-group">
+            <label for="animalCategory">Animal Category *</label>
+            <select id="animalCategory" required>
+              <option value="" disabled selected>Select a category...</option>
+              <option value="Dog">Dog</option>
+              <option value="Cat">Cat</option>
+              <option value="Horse/Equine">Horse/Equine</option>
+              <option value="Wildlife">Wildlife</option>
+              <option value="Livestock">Livestock</option>
+              <option value="Small Pet/Bird">Small Pet/Bird</option>
+              <option value="Other">Other</option>
+            </select>
+          </div>
+
+          <!-- Animal/s Involved -->
+          <div class="form-group">
+            <label for="animalsInvolved">Animal/s Involved *</label>
+            <input type="text" id="animalsInvolved" required placeholder="e.g. Border Collie, 2 Thoroughbreds, Barn Owl" />
+          </div>
+
+          <!-- Outcome -->
+          <div class="form-group full-width">
+            <label for="incidentOutcome">Outcome *</label>
+            <select id="incidentOutcome" required>
+              <option value="" disabled selected>Select an outcome...</option>
+              <option value="Stress/fear">Stress/fear</option>
+              <option value="Near miss">Near miss</option>
+              <option value="Short term injury">Short term injury</option>
+              <option value="Long term injury">Long term injury</option>
+              <option value="Death">Death</option>
+              <option value="Death shortly following incident">Death shortly following incident</option>
+            </select>
+          </div>
+
+          <!-- Story -->
+          <div class="form-group full-width">
+            <label for="storyText">Story *</label>
+            <textarea id="storyText" required placeholder="Share what happened to the animal(s) involved..."></textarea>
+          </div>
+
+          <!-- Images -->
+          <div class="form-group">
+            <label for="storyImage">Images <span class="optional-tag">(Optional)</span></label>
+            <input type="file" id="storyImage" accept="image/png, image/jpeg, image/webp" />
+            <span class="helper-note">All uploaded images are reviewed and approved before appearing publicly.</span>
+          </div>
+
+          <!-- Evidence -->
+          <div class="form-group">
+            <label for="evidenceLink">Evidence <span class="optional-tag">(Optional — link to news story or social media)</span></label>
+            <input type="url" id="evidenceLink" placeholder="https://..." />
+          </div>
+
+          <!-- Privacy Notice -->
+          <div class="form-group full-width">
+            <div class="privacy-box">
+              <strong>Privacy &amp; Data Protection Notice:</strong> Please avoid including sensitive personal details (such as full home addresses or phone numbers) in your story. Your name is only shown publicly if you tick the consent box above; otherwise, your entry will appear as <em>Anonymous</em>. Any optional follow-up email is never displayed on the public page. Uploaded photos are held for manual review before being published. To request edits or removal at any time, use the <strong>Contact Me</strong> button below.
+            </div>
+          </div>
+
+          <div class="form-group full-width">
+            <button type="submit" class="btn-submit" id="submitBtn">Submit Story to Tracker</button>
+            <div id="submitStatus" class="status-msg"></div>
+          </div>
+
+        </div>
+      </form>
+    </section>
+
+    <!-- Contact Me & Petition QR Code (Below Form) -->
+    <div class="actions-area">
+      <div class="contact-area">
+        <a href="mailto:eatkinsondalton@gmail.com?subject=UK%20Animal-Firework%20Story" class="btn-contact">Contact Me</a>
+        <span class="contact-subtext">Get in touch to discuss your story</span>
+      </div>
+
+      <div class="qr-box">
+        <img src="qrcode.jpg" alt="Petition QR Code" />
+        <span class="qr-caption">Scan to sign the petition</span>
+        <a href="https://c.org/b77TyQK9cF" target="_blank" rel="noopener noreferrer" class="petition-link">Or click here to sign online</a>
+      </div>
+    </div>
+
+    <!-- Share Tracker Bar -->
+    <div class="share-bar">
+      <span>Share tracker:</span>
+      <a id="shareTrackerFB" href="#" target="_blank" rel="noopener noreferrer" class="btn-share">Share on Facebook</a>
+      <a id="shareTrackerX" href="#" target="_blank" rel="noopener noreferrer" class="btn-share">Share on X</a>
+      <a id="shareTrackerWA" href="#" target="_blank" rel="noopener noreferrer" class="btn-share">Share on WhatsApp</a>
+      <button type="button" id="copyTrackerLinkBtn" class="btn-share">Copy Page Link</button>
+    </div>
+
+    <!-- Submitted Stories List -->
+    <section aria-label="Submitted Stories">
+      <div class="stories-header">
+        <h2>Submitted Stories</h2>
+      </div>
+
+      <!-- Filter & Search Controls -->
+      <div class="filter-bar" aria-label="Filter Stories">
+        <select id="filterOutcome" aria-label="Filter by outcome">
+          <option value="ALL">All Outcomes</option>
+          <option value="Stress/fear">Stress/fear</option>
+          <option value="Near miss">Near miss</option>
+          <option value="Short term injury">Short term injury</option>
+          <option value="Long term injury">Long term injury</option>
+          <option value="Death">Death</option>
+          <option value="Death shortly following incident">Death shortly following incident</option>
+        </select>
+
+        <select id="filterCategory" aria-label="Filter by animal category">
+          <option value="ALL">All Animal Categories</option>
+          <option value="Dog">Dog</option>
+          <option value="Cat">Cat</option>
+          <option value="Horse/Equine">Horse/Equine</option>
+          <option value="Wildlife">Wildlife</option>
+          <option value="Livestock">Livestock</option>
+          <option value="Small Pet/Bird">Small Pet/Bird</option>
+          <option value="Other">Other</option>
+        </select>
+
+        <input type="text" id="filterSearch" placeholder="Search town/city, animal, or keyword..." aria-label="Search stories" />
+
+        <button type="button" id="clearFiltersBtn" class="btn-reset">Clear</button>
+      </div>
+
+      <div id="storiesContainer"><p class="helper-note">Loading stories...</p></div>
+    </section>
+
+    <!-- Moderator Panel (Database-Connected) -->
+    <section class="mod-panel" id="modPanel">
+      <h3>Moderator Tools</h3>
+
+      <!-- Login Form -->
+      <div id="modLoginArea">
+        <p class="helper-note">Sign in with your moderator email and password to approve photos, delete stories, or view private follow-up emails.</p>
+        <div class="mod-login-row">
+          <input type="email" id="modEmail" placeholder="Moderator email" autocomplete="email" />
+          <input type="password" id="modPassword" placeholder="Password" autocomplete="current-password" />
+          <button type="button" id="modLoginBtn" class="btn-small btn-approve">Sign In</button>
+        </div>
+        <div id="modAuthStatus" class="status-msg"></div>
+      </div>
+
+      <!-- Authenticated Moderator Dashboard -->
+      <div id="modDashboardArea" class="hidden">
+        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:0.5rem; margin-bottom:0.75rem;">
+          <span class="helper-note">Signed in as <strong id="modUserLabel" style="color:var(--text-main);"></strong></span>
+          <button type="button" id="modLogoutBtn" class="btn-reset">Sign Out</button>
+        </div>
+
+        <h4 style="color:var(--accent-gold); margin: 0.75rem 0 0.4rem;">Pending Image Approvals</h4>
+        <div id="pendingImagesList" class="helper-note">No images awaiting review.</div>
+
+        <h4 style="color:var(--accent-gold); margin: 1.25rem 0 0.4rem;">Private Follow-Up Emails</h4>
+        <div id="followUpContactsList" class="helper-note">Loading follow-up emails...</div>
+      </div>
+    </section>
+  </div>
+
+  <script>
+    const SUPABASE_URL = "https://jthzkmzhekllyggtnzdu.supabase.co";
+    const SUPABASE_KEY = "sb_publishable_xZc509fntzBkXm-166CZ7w_qOz6aRjl";
+    const BUCKET_NAME = "incident-images";
+    const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+
+    const ukTownsAndCities = [
+      "Aberdeen", "Aberystwyth", "Accrington", "Airdrie", "Aldershot", "Altrincham", "Andover", "Antrim", "Arbroath", "Armagh",
+      "Ashford", "Aylesbury", "Ayr", "Ballymena", "Banbury", "Bangor (Northern Ireland)", "Bangor (Wales)", "Barnsley", "Barnstaple",
+      "Barrow-in-Furness", "Barry", "Basildon", "Basingstoke", "Bath", "Batley", "Bedford", "Belfast", "Berwick-upon-Tweed",
+      "Beverley", "Bexhill-on-Sea", "Bicester", "Birkenhead", "Birmingham", "Bishop Auckland", "Blackburn", "Blackpool", "Bletchley",
+      "Blyth", "Bodmin", "Bognor Regis", "Bolton", "Bootle", "Boston", "Bournemouth", "Bracknell", "Bradford", "Braintree",
+      "Brecon", "Brentwood", "Bridgend", "Bridgwater", "Bridlington", "Brighouse", "Brighton and Hove", "Bristol", "Bromley",
+      "Bromsgrove", "Burnley", "Burton upon Trent", "Bury", "Bury St Edmunds", "Buxton", "Caernarfon", "Caerphilly", "Camberley",
+      "Cambridge", "Cannock", "Canterbury", "Cardiff", "Carlisle", "Carmarthen", "Carrickfergus", "Castleford", "Chatham",
+      "Chelmsford", "Cheltenham", "Cheshunt", "Chester", "Chesterfield", "Chichester", "Chippenham", "Chorley", "Christchurch",
+      "Cirencester", "Clacton-on-Sea", "Cleethorpes", "Coalville", "Colchester", "Coleraine", "Colwyn Bay", "Congleton", "Conwy",
+      "Corby", "Coventry", "Craigavon", "Crawley", "Crewe", "Crosby", "Croydon", "Cumbernauld", "Darlington", "Dartford",
+      "Darwen", "Daventry", "Deal", "Derby", "Derry / Londonderry", "Dewsbury", "Didcot", "Doncaster", "Dorchester", "Dover",
+      "Downpatrick", "Dudley", "Dumbarton", "Dumfries", "Dundee", "Dunfermline", "Dunstable", "Durham", "East Kilbride",
+      "Eastbourne", "Eastleigh", "Edinburgh", "Elgin", "Ellesmere Port", "Enfield", "Enniskillen", "Epsom", "Esher", "Exeter",
+      "Exmouth", "Falkirk", "Falmouth", "Fareham", "Farnborough", "Farnham", "Felixstowe", "Fleet", "Folkestone", "Frome",
+      "Gainsborough", "Galashiels", "Gateshead", "Gillingham", "Glasgow", "Glenrothes", "Glossop", "Gloucester", "Gosport",
+      "Grantham", "Gravesend", "Grays", "Great Yarmouth", "Greenock", "Grimsby", "Guildford", "Halesowen", "Halifax", "Hamilton",
+      "Harlow", "Harrogate", "Harrow", "Hartlepool", "Hastings", "Hatfield", "Havant", "Haverfordwest", "Haywards Heath",
+      "Hemel Hempstead", "Hereford", "Herne Bay", "Hertford", "Hexham", "High Wycombe", "Hinckley", "Hitchin", "Horsham",
+      "Hounslow", "Huddersfield", "Hull (Kingston upon Hull)", "Huntingdon", "Ilford", "Ilkeston", "Inverness", "Ipswich",
+      "Irvine", "Jarrow", "Keighley", "Kendal", "Kettering", "Kidderminster", "Kilmarnock", "King's Lynn", "Kingston upon Thames",
+      "Kirkcaldy", "Lancaster", "Larne", "Leamington Spa", "Leatherhead", "Leeds", "Leicester", "Leigh", "Leighton Buzzard",
+      "Letchworth", "Lewes", "Lichfield", "Lincoln", "Lisburn", "Littlehampton", "Liverpool", "Livingston", "Llandudno",
+      "Llanelli", "London", "Loughborough", "Lowestoft", "Ludlow", "Lurgan", "Luton", "Lytham St Annes", "Macclesfield",
+      "Maidenhead", "Maidstone", "Maldon", "Malvern", "Manchester", "Mansfield", "Margate", "Market Harborough", "Matlock",
+      "Melton Mowbray", "Merthyr Tydfil", "Middlesbrough", "Middleton", "Milton Keynes", "Morecambe", "Motherwell", "Neath",
+      "Nelson", "Newark-on-Trent", "Newbury", "Newcastle-under-Lyme", "Newcastle upon Tyne", "Newmarket", "Newport (Isle of Wight)",
+      "Newport (Wales)", "Newquay", "Newry", "Newton Abbot", "Newtownabbey", "North Shields", "Northampton", "Northwich",
+      "Norwich", "Nottingham", "Nuneaton", "Oban", "Oldham", "Omagh", "Ormskirk", "Orpington", "Oswestry", "Oxford",
+      "Paignton", "Paisley", "Penarth", "Penzance", "Perth", "Peterborough", "Peterlee", "Plymouth", "Pontefract", "Pontypool",
+      "Pontypridd", "Poole", "Port Talbot", "Portadown", "Portsmouth", "Preston", "Reading", "Redcar", "Redditch", "Redhill",
+      "Reigate", "Rhyl", "Richmond", "Rochdale", "Rochester", "Romford", "Rotherham", "Royal Tunbridge Wells", "Rugby",
+      "Runcorn", "Rushden", "St Albans", "St Andrews", "St Austell", "St Helens", "Sale", "Salford", "Salisbury", "Scarborough",
+      "Scunthorpe", "Sevenoaks", "Sheffield", "Shrewsbury", "Sittingbourne", "Skegness", "Slough", "Solihull", "South Shields",
+      "Southampton", "Southend-on-Sea", "Southport", "Spalding", "Stafford", "Staines-upon-Thames", "Stamford", "Stevenage",
+      "Stirling", "Stockport", "Stockton-on-Tees", "Stoke-on-Trent", "Stourbridge", "Stratford-upon-Avon", "Stroud", "Sunderland",
+      "Sutton", "Sutton Coldfield", "Swansea", "Swindon", "Tamworth", "Taunton", "Telford", "Tewkesbury", "Thornbury",
+      "Tiverton", "Tonbridge", "Torquay", "Trowbridge", "Truro", "Twickenham", "Tynemouth", "Uxbridge", "Wakefield", "Wallasey",
+      "Walsall", "Walthamstow", "Warrington", "Warwick", "Washington", "Watford", "Wellingborough", "Welwyn Garden City",
+      "West Bromwich", "Weston-super-Mare", "Weymouth", "Whitby", "Whitehaven", "Widnes", "Wigan", "Winchester", "Windsor",
+      "Wisbech", "Woking", "Wokingham", "Wolverhampton", "Worcester", "Workington", "Worksop", "Worthing", "Wrexham", "Yeovil", "York"
+    ];
+
+    const datalist = document.getElementById("ukLocations");
+    ukTownsAndCities.forEach(place => {
+      const opt = document.createElement("option");
+      opt.value = place;
+      datalist.appendChild(opt);
+    });
+
+    const DEATH_OUTCOMES = ["Death", "Death shortly following incident"];
+    let stories = [];
+    let currentSession = null;
+
+    // Setup Page Share Links (Facebook, X, WhatsApp, Copy)
+    const pageUrl = window.location.href;
+    const shareText = encodeURIComponent("Tracker of UK Animal-Firework Incidents — documenting how fireworks affect animals across the UK.");
+    const encodedUrl = encodeURIComponent(pageUrl);
+    document.getElementById("shareTrackerFB").href = `https://www.facebook.com/sharer/sharer.php?u=${encodedUrl}&quote=${shareText}`;
+    document.getElementById("shareTrackerX").href = `https://twitter.com/intent/tweet?text=${shareText}&url=${encodedUrl}`;
+    document.getElementById("shareTrackerWA").href = `https://wa.me/?text=${shareText}%20${encodedUrl}`;
+
+    document.getElementById("copyTrackerLinkBtn").addEventListener("click", (e) => {
+      navigator.clipboard?.writeText(pageUrl).then(() => {
+        const btn = e.target;
+        const orig = btn.textContent;
+        btn.textContent = "Copied!";
+        setTimeout(() => { btn.textContent = orig; }, 1600);
+      });
+    });
+
+    // Handle Anonymous vs Consent checkboxes cleanly
+    const anonymousCheck = document.getElementById("anonymousCheck");
+    const displayNameConsent = document.getElementById("displayNameConsent");
+    const submitterNameInput = document.getElementById("submitterName");
+
+    anonymousCheck.addEventListener("change", () => {
+      if (anonymousCheck.checked) {
+        submitterNameInput.value = "";
+        submitterNameInput.disabled = true;
+        displayNameConsent.checked = false;
+        displayNameConsent.disabled = true;
+      } else {
+        submitterNameInput.disabled = false;
+        displayNameConsent.disabled = false;
+      }
+    });
+
+    function formatDateUK(isoDate) {
+      if (!isoDate) return "";
+      const [y, m, d] = isoDate.split("-");
+      return `${d}/${m}/${y}`;
+    }
+
+    function escapeHTML(str) {
+      const div = document.createElement("div");
+      div.textContent = str || "";
+      return div.innerHTML;
+    }
+
+    function getPublicImageUrl(imagePath) {
+      if (!imagePath) return null;
+      const { data } = sb.storage.from(BUCKET_NAME).getPublicUrl(imagePath);
+      return data?.publicUrl || null;
+    }
+
+    function getFilteredStories() {
+      const outcomeVal = document.getElementById("filterOutcome").value;
+      const categoryVal = document.getElementById("filterCategory").value;
+      const searchVal = document.getElementById("filterSearch").value.trim().toLowerCase();
+
+      return stories.filter(s => {
+        if (outcomeVal !== "ALL" && s.outcome !== outcomeVal) return false;
+        if (categoryVal !== "ALL" && (s.category || "Other") !== categoryVal) return false;
+        if (searchVal) {
+          const hay = `${s.title} ${s.location} ${s.category || ""} ${s.animals} ${s.story_text} ${s.public_name}`.toLowerCase();
+          if (!hay.includes(searchVal)) return false;
+        }
+        return true;
+      });
+    }
+
+    function renderAll() {
+      const totalIncidents = stories.length;
+      const totalDeaths = stories.filter(s => DEATH_OUTCOMES.includes(s.outcome)).length;
+
+      document.getElementById("totalIncidents").textContent = totalIncidents;
+      document.getElementById("totalDeaths").textContent = totalDeaths;
+
+      const filtered = getFilteredStories();
+      const container = document.getElementById("storiesContainer");
+      const isMod = Boolean(currentSession?.user);
+
+      if (!filtered.length) {
+        container.innerHTML = `<div class="story-card"><p class="helper-note">No stories match your current filter.</p></div>`;
+      } else {
+        container.innerHTML = filtered.map(s => {
+          const isDeath = DEATH_OUTCOMES.includes(s.outcome);
+          const imgUrl = getPublicImageUrl(s.image_path);
+
+          let imageBlock = "";
+          if (s.image_path && s.image_approved && imgUrl) {
+            imageBlock = `<img src="${escapeHTML(imgUrl)}" alt="Incident photo" class="story-image" />`;
+          } else if (s.image_path && !s.image_approved) {
+            imageBlock = `<div class="pending-image-tag">Photo uploaded — awaiting moderator review</div>`;
+          }
+
+          const evidenceBlock = s.evidence_url
+            ? `<div class="story-evidence"><a href="${escapeHTML(s.evidence_url)}" target="_blank" rel="noopener noreferrer">View Evidence Link</a></div>`
+            : `<div></div>`;
+
+          const storyQuote = encodeURIComponent(`${s.title} (${s.location}) — Tracker of UK Animal-Firework Incidents`);
+          const fbStoryShare = `https://www.facebook.com/sharer/sharer.php?u=${encodedUrl}&quote=${storyQuote}`;
+          const xStoryShare = `https://twitter.com/intent/tweet?text=${storyQuote}&url=${encodedUrl}`;
+
+          const modDeleteBtn = isMod
+            ? `<button type="button" class="btn-small btn-reject" data-delete-id="${s.id}">Delete</button>`
+            : "";
+
+          return `
+            <article class="story-card">
+              <div class="story-top">
+                <div class="story-title">${escapeHTML(s.title)}</div>
+                <span class="outcome-badge ${isDeath ? "death" : ""}">${escapeHTML(s.outcome)}</span>
+              </div>
+              <div class="story-meta">
+                <span><strong>By:</strong> ${escapeHTML(s.public_name || "Anonymous")}</span>
+                <span><strong>Location:</strong> ${escapeHTML(s.location)}</span>
+                <span><strong>Date:</strong> ${escapeHTML(formatDateUK(s.incident_date))}</span>
+                <span><strong>Category:</strong> ${escapeHTML(s.category)}</span>
+                <span><strong>Animal(s):</strong> ${escapeHTML(s.animals)}</span>
+              </div>
+              <div class="story-body">${escapeHTML(s.story_text)}</div>
+              ${imageBlock}
+              <div class="story-footer">
+                ${evidenceBlock}
+                <div class="story-share">
+                  <a href="${fbStoryShare}" target="_blank" rel="noopener noreferrer" class="btn-share">Share on Facebook</a>
+                  <a href="${xStoryShare}" target="_blank" rel="noopener noreferrer" class="btn-share">Share on X</a>
+                  ${modDeleteBtn}
+                </div>
+              </div>
+            </article>
+          `;
+        }).join("");
+      }
+
+      // Render Moderator Pending Images if signed in
+      if (isMod) {
+        const pending = stories.filter(s => s.image_path && !s.image_approved);
+        const pendingList = document.getElementById("pendingImagesList");
+        if (!pending.length) {
+          pendingList.innerHTML = `<p class="helper-note">No images awaiting review.</p>`;
+        } else {
+          pendingList.innerHTML = pending.map(s => {
+            const imgUrl = getPublicImageUrl(s.image_path);
+            return `
+              <div class="mod-item">
+                <div style="display:flex; align-items:center; gap:0.75rem;">
+                  <img src="${escapeHTML(imgUrl)}" alt="Pending review" class="mod-thumb" />
+                  <div>
+                    <strong>${escapeHTML(s.title)}</strong>
+                    <div class="helper-note">${escapeHTML(s.location)} · ${escapeHTML(formatDateUK(s.incident_date))}</div>
+                  </div>
+                </div>
+                <div style="display:flex; gap:0.5rem;">
+                  <button type="button" class="btn-small btn-approve" data-approve-id="${s.id}">Approve Photo</button>
+                  <button type="button" class="btn-small btn-reject" data-reject-img-id="${s.id}" data-img-path="${escapeHTML(s.image_path)}">Reject Photo</button>
+                </div>
+              </div>
+            `;
+          }).join("");
+        }
+      }
+    }
+
+    async function fetchStories() {
+      const { data, error } = await sb
+        .from("stories")
+        .select("*")
+        .order("incident_date", { ascending: false })
+        .order("created_at", { ascending: false });
+
+      if (error) {
+        document.getElementById("storiesContainer").innerHTML =
+          `<div class="story-card"><p class="helper-note">Error loading stories: ${escapeHTML(error.message)}</p></div>`;
+        return;
+      }
+      stories = data || [];
+      renderAll();
+    }
+
+    async function fetchFollowUpContacts() {
+      if (!currentSession?.user) return;
+      const listEl = document.getElementById("followUpContactsList");
+      listEl.innerHTML = `<p class="helper-note">Loading follow-up emails...</p>`;
+
+      const { data, error } = await sb
+        .from("follow_up_contacts")
+        .select("id, created_at, story_id, follow_up_email")
+        .order("created_at", { ascending: false });
+
+      if (error) {
+        listEl.innerHTML = `<p class="helper-note">Could not load emails: ${escapeHTML(error.message)}</p>`;
+        return;
+      }
+
+      if (!data || !data.length) {
+        listEl.innerHTML = `<p class="helper-note">No follow-up emails submitted yet.</p>`;
+        return;
+      }
+
+      listEl.innerHTML = data.map(c => {
+        const matchedStory = stories.find(st => st.id === c.story_id);
+        const storyLabel = matchedStory ? matchedStory.title : `Story ID: ${c.story_id}`;
+        return `
+          <div class="mod-item">
+            <div>
+              <strong>${escapeHTML(c.follow_up_email)}</strong>
+              <div class="helper-note">For: ${escapeHTML(storyLabel)} (${escapeHTML(new Date(c.created_at).toLocaleDateString("en-GB"))})</div>
+            </div>
+          </div>
+        `;
+      }).join("");
+    }
+
+    // Form Submission to Supabase
+    document.getElementById("incidentForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const submitBtn = document.getElementById("submitBtn");
+      const statusEl = document.getElementById("submitStatus");
+      submitBtn.disabled = true;
+      statusEl.textContent = "Submitting your story...";
+
+      try {
+        const rawName = submitterNameInput.value.trim();
+        const publicName = (!anonymousCheck.checked && displayNameConsent.checked && rawName)
+          ? rawName
+          : "Anonymous";
+
+        const fileInput = document.getElementById("storyImage");
+        const file = fileInput.files[0];
+        let imagePath = null;
+
+        if (file) {
+          const ext = (file.name.split(".").pop() || "jpg").toLowerCase().replace(/[^a-z0-9]/g, "");
+          const safeFileName = `${Date.now()}-${Math.random().toString(36).slice(2, 8)}.${ext || "jpg"}`;
+          const { error: uploadErr } = await sb.storage
+            .from(BUCKET_NAME)
+            .upload(safeFileName, file, { upsert: false });
+
+          if (uploadErr) {
+            throw new Error(`Image upload failed: ${uploadErr.message}`);
+          }
+          imagePath = safeFileName;
+        }
+
+        const evidenceVal = document.getElementById("evidenceLink").value.trim() || null;
+
+        const { data: inserted, error: insertErr } = await sb
+          .from("stories")
+          .insert({
+            public_name: publicName,
+            title: document.getElementById("storyTitle").value.trim(),
+            location: document.getElementById("incidentLocation").value.trim(),
+            incident_date: document.getElementById("incidentDate").value,
+            category: document.getElementById("animalCategory").value,
+            animals: document.getElementById("animalsInvolved").value.trim(),
+            outcome: document.getElementById("incidentOutcome").value,
+            story_text: document.getElementById("storyText").value.trim(),
+            evidence_url: evidenceVal,
+            image_path: imagePath,
+            image_approved: false
+          })
+          .select("id")
+          .single();
+
+        if (insertErr) {
+          throw new Error(`Could not save story: ${insertErr.message}`);
+        }
+
+        const followUpEmail = document.getElementById("followUpEmail").value.trim();
+        if (followUpEmail) {
+          const { error: contactErr } = await sb
+            .from("follow_up_contacts")
+            .insert({
+              story_id: inserted.id,
+              follow_up_email: followUpEmail
+            });
+
+          if (contactErr) {
+            throw new Error(`Story saved, but follow-up email failed: ${contactErr.message}`);
+          }
+        }
+
+        e.target.reset();
+        submitterNameInput.disabled = false;
+        displayNameConsent.disabled = false;
+        statusEl.textContent = imagePath
+          ? "Thank you — your story has been added, and your photo is awaiting moderator approval."
+          : "Thank you — your story has been added to the tracker.";
+
+        await fetchStories();
+        if (currentSession?.user) {
+          await fetchFollowUpContacts();
+        }
+      } catch (err) {
+        statusEl.textContent = err.message || "Something went wrong submitting your story.";
+      } finally {
+        submitBtn.disabled = false;
+      }
+    });
+
+    // Filter Event Listeners
+    document.getElementById("filterOutcome").addEventListener("change", renderAll);
+    document.getElementById("filterCategory").addEventListener("change", renderAll);
+    document.getElementById("filterSearch").addEventListener("input", renderAll);
+    document.getElementById("clearFiltersBtn").addEventListener("click", () => {
+      document.getElementById("filterOutcome").value = "ALL";
+      document.getElementById("filterCategory").value = "ALL";
+      document.getElementById("filterSearch").value = "";
+      renderAll();
+    });
+
+    // Moderator Auth & Actions
+    async function syncModUi() {
+      const { data } = await sb.auth.getSession();
+      currentSession = data?.session || null;
+
+      const loginArea = document.getElementById("modLoginArea");
+      const dashArea = document.getElementById("modDashboardArea");
+
+      if (currentSession?.user) {
+        loginArea.classList.add("hidden");
+        dashArea.classList.remove("hidden");
+        document.getElementById("modUserLabel").textContent = currentSession.user.email || "";
+        await fetchFollowUpContacts();
+      } else {
+        loginArea.classList.remove("hidden");
+        dashArea.classList.add("hidden");
+      }
+      renderAll();
+    }
+
+    document.getElementById("modLoginBtn").addEventListener("click", async () => {
+      const email = document.getElementById("modEmail").value.trim();
+      const password = document.getElementById("modPassword").value;
+      const authStatus = document.getElementById("modAuthStatus");
+      authStatus.textContent = "Signing in...";
+
+      const { error } = await sb.auth.signInWithPassword({ email, password });
+      if (error) {
+        authStatus.textContent = `Sign-in failed: ${error.message}`;
+        return;
+      }
+      authStatus.textContent = "";
+      document.getElementById("modPassword").value = "";
+      await syncModUi();
+    });
+
+    document.getElementById("modLogoutBtn").addEventListener("click", async () => {
+      await sb.auth.signOut();
+      await syncModUi();
+    });
+
+    // Approve/Reject Image & Delete Story Handlers
+    document.addEventListener("click", async (e) => {
+      if (!currentSession?.user) return;
+
+      const approveId = e.target.getAttribute("data-approve-id");
+      if (approveId) {
+        const { error } = await sb.from("stories").update({ image_approved: true }).eq("id", approveId);
+        if (error) alert(`Approve failed: ${error.message}`);
+        else await fetchStories();
+      }
+
+      const rejectImgId = e.target.getAttribute("data-reject-img-id");
+      if (rejectImgId) {
+        const imgPath = e.target.getAttribute("data-img-path");
+        if (imgPath) {
+          await sb.storage.from(BUCKET_NAME).remove([imgPath]);
+        }
+        const { error } = await sb.from("stories").update({ image_path: null, image_approved: false }).eq("id", rejectImgId);
+        if (error) alert(`Reject failed: ${error.message}`);
+        else await fetchStories();
+      }
+
+      const deleteId = e.target.getAttribute("data-delete-id");
+      if (deleteId) {
+        if (!confirm("Delete this story permanently?")) return;
+        const { error } = await sb.from("stories").delete().eq("id", deleteId);
+        if (error) alert(`Delete failed: ${error.message}`);
+        else {
+          await fetchStories();
+          await fetchFollowUpContacts();
+        }
+      }
+    });
+
+    sb.auth.onAuthStateChange(() => {
+      syncModUi();
+    });
+
+    fetchStories().then(syncModUi);
+  </script>
+</body>
+</html>
